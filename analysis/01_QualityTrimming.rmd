@@ -3,6 +3,8 @@ title: "Quality Trimming with Dada2"
 author: "Griffin Patel"
 date: "`r Sys.Date()`"
 output: html_document
+editor_options: 
+  chunk_output_type: console
 ---
 # Knit from project directory for reproducibility 
 
@@ -45,6 +47,7 @@ forward_reads <- list.files(raw_fastqs_path,
 
 #Intuition Check
 head(forward_reads)
+length(forward_reads)
 
 #Create vector of reverse reads
 reverse_reads <- list.files(raw_fastqs_path, 
@@ -53,7 +56,74 @@ reverse_reads <- list.files(raw_fastqs_path,
 
 #Intuition Check
 head(reverse_reads)
+length(reverse_reads)
+
+
 ```
-  
+
+# Assess the raw read quality 
+
+```{r raw-read-quality}
+# Randomly select 12 samples to assess 
+random_samples <- sample(1:length(reverse_reads), size = 12)
+random_samples
+
+#Plot forward read quality 
+forward_rawQual_plot12 <- 
+  plotQualityProfile(forward_reads[random_samples]) + 
+  labs(title = "Forward Reads: Raw Quality")
+
+# Plot reverse read quality 
+reverse_rawQual_plot12 <- 
+  plotQualityProfile(reverse_reads[random_samples]) + 
+  labs(title = "Reverse Reads: Raw Quality")
+
+# Plot both plots together 
+forward_rawQual_plot12 + reverse_rawQual_plot12
+```
+
+## Prepare filtering and Trimming 
+
+```{r prep-filter-Trim}
+#Create vector of sample names 
+sample_names <- sapply(strsplit(basename(forward_reads), "_"), `[`, 1)
+
+# Create a test of sample names 
+sample_names_R2 <- sapply(strsplit(basename(reverse_reads), "_"), `[`, 1)
+
+# StopIfNot 
+stopifnot(sample_names == sample_names_R2)
+
+#Test 
+head(sample_names)
+
+# Provide path for the filtered reads 
+filtered_fastqs_path <- "data/01_Quality_Trimming/filtered_fastqs"
+filtered_fastqs_path
+
+# Create 2 vectors: filtered_forward_reads & filtered_reverse_reads
+filtered_forward_reads <- 
+  file.path(filtered_fastqs_path, paste0(sample_names, "_R1_filtered.fastq.gz"))
+filtered_reverse_reads <- 
+   file.path(filtered_fastqs_path, paste0(sample_names, "_R2_filtered.fastq.gz"))
+
+#intuition check 
+length(filtered_forward_reads)
+length(filtered_reverse_reads)
+```
+
+# Filter and Trim Reads 
+```{r filter-trim-reads}
+# dont need to trim primers because they were not sequenced, normally, primers would be trimmed. 
+filtered_reads <- 
+  filterAndTrim(fwd = forward_reads, filt = filtered_forward_reads, 
+                rev = reverse_reads, filt.rev = filtered_reverse_reads, 
+                # Run filtering 
+                maxN = 0, maxEE = c(2,2), truncQ = 2,
+                # Run trimming 
+                trimLeft = c(8, 3), truncLen = c(250, 248),
+                rm.phix = T, compress = T, 
+                multithread = 10)
+```
 
 
