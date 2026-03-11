@@ -1,3 +1,5 @@
 data/00_raw_gzipped_fastqs/*.fastq.gz
+data/*/*.fastq.gz
+**/*.fastq.gz
 
 .Rproj.user
