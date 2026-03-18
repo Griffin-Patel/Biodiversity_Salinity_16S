@@ -118,5 +118,79 @@ colnames(raw_ASV_table)
 typeof(raw_ASV_table)
 class(raw_ASV_table)
 
+# Wrote pit tje raw asv table 
+## Make the data/02_AssignASVs/
+write.table(raw_ASV_table, 
+            file = "data/02_AssignASVs_counts.tsv", 
+            sep = "\t", quote = F, col.names = NA)
+```
+
+# Quality of ASVs 
+
+## ASV length stats
+```{r ASV-quality}
+# Longest ASV? 
+maxLength_ASV <- max(nchar(getSequences(raw_ASV_table)))
+
+# Shortest ASV?
+min(nchar(getSequences(raw_ASV_table))) 
+
+# Mean ASV length?
+mean(nchar(getSequences(raw_ASV_table))) 
+
+# Median ASV length?
+median(nchar(getSequences(raw_ASV_table))) 
+
+# Create a table to Inspect the distribution of sequence lengths of all ASVs in dataset 
+table(nchar(getSequences(raw_ASV_table)))
+```
+
+# Plot the ASV length 
+
+```{r plot-ASV-length}
+plot_ASVLength_raw <- 
+  data.frame(Seq_Length = nchar(getSequences(raw_ASV_table))) %>%
+  ggplot(aes(x = Seq_Length )) + 
+  geom_histogram() + 
+  # include the x-axis scales
+  scale_x_continuous(limits = c(0, maxLength_ASV + 5)) + 
+  labs(y = "Number of ASVs", x = "Raw ASV Length (bps)")
+
+plot_ASVLength_raw
+```
+
+# Trim ASV length 
+
+```{r trim-ASV-length}
+raw_ASV_table_trimmed <- 
+  raw_ASV_table[,nchar(colnames(raw_ASV_table)) == 245]
+
+#check dims 
+ncol(raw_ASV_table) -ncol(raw_ASV_table_trimmed)
+# 162 removed 
+```
+
+# Remove Chimeras
+
+```{r rm-chimeras}
+noChimeras_ASV_table <- 
+  removeBimeraDenovo(raw_ASV_table_trimmed, 
+                     method="consensus", 
+                     multithread = n_threads, 
+                     verbose=TRUE)
+
+dim(noChimeras_ASV_table)
+
+plot_ASVLength_NoChimeras <- 
+  data.frame(Seq_Length_NoChim = nchar(getSequences(noChimeras_ASV_table))) %>%
+  ggplot(aes(x = Seq_Length_NoChim )) + 
+  geom_histogram()+ 
+  # include the x-axis scales
+  scale_x_continuous(limits = c(0, maxLength_ASV + 5)) + 
+  labs(y = "Number of ASVs \n (Post-Chimera Removal)", 
+       x = "ASV Length (bps)")
+
+# Show the plot
+plot_ASVLength_NoChimeras 
 ```
 
